@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ plan.plan_name }}</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        h2 { color: #555; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h1>Study Plan: {{ plan.plan_name }}</h1>
+    <h2>Total Hours per Week: {{ plan.total_hours_per_week }}</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Exam Date</th>
+                <th>Difficulty</th>
+                <th>Allocated Hours / Week</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for subject in plan.subjects %}
+            <tr>
+                <td>{{ subject.name }}</td>
+                <td>{{ subject.exam_date.strftime('%Y-%m-%d') }}</td>
+                <td>{{ subject.difficulty }}/5</td>
+                <td>{{ subject.allocated_hours }} hrs</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

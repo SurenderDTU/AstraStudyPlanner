@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1 class="mb-4">Progress Tracker</h1>
+
+    {% if not plan %}
+        <div class="alert alert-warning">
+            You don't have any study plans yet! 
+            <a href="{{ url_for('create_plan') }}" class="alert-link">Create one</a> to track your progress.
+        </div>
+    {% else %}
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h4 class="mb-0">Log Your Hours for: <strong>{{ plan.plan_name }}</strong></h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Enter the total hours you have studied for each subject *so far*.</p>
+                        
+                        <form method="POST" action="">
+                            <table class="table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Allocated (per week)</th>
+                                        <th>Total Hours Studied</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for subject in plan.subjects %}
+                                    <tr>
+                                        <td><label for="hours_studied_{{ subject.id }}" class="form-label mb-0"><strong>{{ subject.name }}</strong></label></td>
+                                        <td>{{ subject.allocated_hours }} hrs</td>
+                                        <td>
+                                            <input type="number" 
+                                                   class="form-control" 
+                                                   name="hours_studied_{{ subject.id }}" 
+                                                   id="hours_studied_{{ subject.id }}"
+                                                   value="{{ subject.hours_studied }}"
+                                                   min="0"
+                                                   step="0.25">
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            <button type="submit" class="btn btn-primary w-100 mt-3">Update Progress</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h4 class="card-title text-center">Allocated vs. Studied</h4>
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if plan %}
+<script>
+    // This is the data we passed from our Python 'progress' route
+    const chartData = {{ chart_data|safe }};
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('progressChart').getContext('2d');
+        
+        const progressChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: chartData.labels, // ['Physics', 'Math', ...]
+                datasets: [
+                    {
+                        label: 'Allocated Hours (Weekly)',
+                        data: chartData.allocated,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Total Hours Studied',
+                        data: chartData.studied,
+                        backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

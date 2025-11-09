@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-0">{{ plan.plan_name }}</h1>
+        <p class="text-muted fs-5">Total Hours: {{ plan.total_hours_per_week }} / week</p>
+    </div>
+    <div>
+        <a href="{{ url_for('export_csv', plan_id=plan.id) }}" class="btn btn-outline-secondary">
+            Export as CSV
+        </a>
+        <a href="{{ url_for('export_pdf', plan_id=plan.id) }}" class="btn btn-outline-danger">
+            Export as PDF
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h4 class="card-title text-center">Weekly Hour Distribution</h4>
+                <canvas id="planPieChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h4 class="mb-0">Subject Details</h4>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Exam Date</th>
+                            <th>Difficulty</th>
+                            <th>Allocated Hours / Week</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in plan.subjects %}
+                        <tr>
+                            <td><strong>{{ subject.name }}</strong></td>
+                            <td>{{ subject.exam_date.strftime('%b %d, %Y') }}</td>
+                            <td>{{ subject.difficulty }}/5</td>
+                            <td><strong>{{ subject.allocated_hours }} hrs</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // This is the data we passed from our Python 'view_plan' route
+    const chartData = {{ chart_data|safe }};
+
+    // Wait for the page to be ready
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('planPieChart').getContext('2d');
+        
+        const planChart = new Chart(ctx, {
+            type: 'doughnut', // 'pie' or 'doughnut'
+            data: {
+                labels: chartData.labels, // e.g., ['Physics', 'Math', 'History']
+                datasets: [{
+                    label: 'Hours per Week',
+                    data: chartData.data, // e.g., [5.2, 3.1, 2.7]
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 206, 86, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)',
+                        'rgba(255, 159, 64, 0.7)'
+                    ],
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: `Chart for ${chartData.plan_name}`
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

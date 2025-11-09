@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header text-center">
+                <h2 class="mb-0">🤖 AI StudyBot Assistant</h2>
+            </div>
+            <div class="card-body" style="height: 400px; overflow-y: auto;" id="chat-window">
+                <div class="d-flex flex-row justify-content-start mb-3">
+<img src="{{ url_for('static', filename='img/ai_avatar.png') }}" alt="AI Avatar" class="rounded-circle" style="width: 45px; height: 45px; object-fit: cover;">                        <p class="small mb-0">Hello {{ current_user.username }}! I'm ASTRA's StudyBot. Ask me for study tips! Try 'pomodoro' or 'how to study physics'.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <form id="chat-form">
+                    <div class="input-group">
+                        <input type="text" class="form-control" placeholder="Ask a question..." id="chat-input" autocomplete="off" required>
+                        <button class="btn btn-primary" type="submit" id="chat-submit">Send</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatWindow = document.getElementById('chat-window');
+        const submitButton = document.getElementById('chat-submit');
+
+        // This function adds a message to the chat window
+        function addMessage(message, sender) {
+            const messageElement = document.createElement('div');
+            
+            if (sender === 'user') {
+                messageElement.classList.add('d-flex', 'flex-row', 'justify-content-end', 'mb-3');
+                messageElement.innerHTML = `
+                    <div class="p-3 me-3 border" style="border-radius: 15px; background-color: #f8f9fa;">
+                        <p class="small mb-0">${message}</p>
+                    </div>
+<img src="{{ url_for('static', filename='img/ai_avatar.png') }}" alt="AI Avatar" class="rounded-circle" style="width: 45px; height: 45px; object-fit: cover;">                `;
+            } else { // sender === 'bot'
+                messageElement.classList.add('d-flex', 'flex-row', 'justify-content-start', 'mb-3');
+                messageElement.innerHTML = `
+<img src="{{ url_for('static', filename='img/ai_avatar.png') }}" alt="AI Avatar" class="rounded-circle" style="width: 45px; height: 45px; object-fit: cover;">                    <div class="p-3 ms-3" style="border-radius: 15px; background-color: rgba(57, 192, 237,.2);">
+                        <p class="small mb-0">${message}</p>
+                    </div>
+                `;
+            }
+            chatWindow.appendChild(messageElement);
+            // Scroll to the bottom
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        // When the user clicks "Send"
+        chatForm.addEventListener('submit', async function(e) {
+            e.preventDefault(); // Stop the page from reloading!
+
+            const userQuery = chatInput.value.trim();
+            if (userQuery === "") return; // Don't send empty messages
+
+            // 1. Show the user's message immediately
+            addMessage(userQuery, 'user');
+            chatInput.value = ''; // Clear the input box
+            submitButton.disabled = true; // "Grey out" the button
+
+            // 2. Send the message to our Flask "brain" (app.py)
+            try {
+                const response = await fetch("{{ url_for('ask_bot') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: userQuery })
+                });
+
+                const data = await response.json();
+                
+                // 3. Show the bot's reply
+                addMessage(data.response, 'bot');
+
+            } catch (error) {
+                console.error('Error asking bot:', error);
+                addMessage('Oops! I seem to be having trouble. Please try again later.', 'bot');
+            }
+            
+            submitButton.disabled = false; // "Un-grey" the button
+        });
+    });
+</script>
+{% endblock %}
